@@ -1,0 +1,97 @@
+:root {
+  --bg: #0f1419;
+  --panel-border: #2a3441;
+  --text: #e6edf3;
+  --muted: #8b98a8;
+  --accent: #3b82f6;
+  --green: #22c55e;
+  --amber: #f59e0b;
+  --red: #ef4444;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 14px;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+/* Connection badge */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--panel-border);
+  font-size: 12px;
+}
+.badge-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.badge-connected .badge-dot {
+  background: var(--green);
+}
+.badge-mock .badge-dot {
+  background: var(--accent);
+}
+.badge-connecting .badge-dot {
+  background: var(--amber);
+}
+.badge-disconnected .badge-dot,
+.badge-error .badge-dot {
+  background: var(--red);
+}
+
+/* Map area */
+.map-area {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  background:
+    linear-gradient(var(--panel-border) 1px, transparent 1px) 0 0 / 40px 40px,
+    linear-gradient(90deg, var(--panel-border) 1px, transparent 1px) 0 0 / 40px 40px,
+    var(--bg);
+}
+.stats-overlay {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  margin: 0;
+  padding: 10px 14px;
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 6px 20px;
+  background: rgba(15, 20, 25, 0.9);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+}
+.stats-overlay dt {
+  color: var(--muted);
+  font-size: 11px;
+}
+.stats-overlay dd {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}

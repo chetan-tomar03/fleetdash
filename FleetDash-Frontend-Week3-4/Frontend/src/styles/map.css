@@ -1,0 +1,216 @@
+/* Canvas map layers. The grid background and stats box live in index.css and are unchanged. */
+.map-area {
+  overflow: hidden;
+}
+.map-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y; /* one finger still scrolls the page; use the zoom buttons on touch screens */
+  cursor: inherit;
+  outline: none;
+}
+.map-canvas.is-picking {
+  cursor: crosshair;
+}
+.map-canvas.is-dragging {
+  cursor: grabbing;
+}
+.map-canvas:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--fd-primary, #38bdf8);
+}
+
+/* The stats box and legend must not block map dragging. */
+.stats-overlay {
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* Zoom / fit / layers buttons */
+.map-controls {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  cursor: default;
+}
+.map-btn {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--fd-border, #24435d);
+  border-radius: 8px;
+  background: rgba(7, 26, 43, 0.9);
+  color: var(--fd-text-2, #a7bcd1);
+  cursor: pointer;
+}
+.map-btn:hover {
+  background: var(--fd-elevated, #153550);
+  color: var(--fd-text, #e5eef8);
+}
+.map-btn.is-on {
+  color: var(--fd-primary, #38bdf8);
+  border-color: var(--fd-primary, #38bdf8);
+}
+.map-btn:focus-visible {
+  outline: 2px solid var(--fd-primary, #38bdf8);
+  outline-offset: 2px;
+}
+
+/* Zone legend (bottom right) */
+.map-zone-legend {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 14px;
+  max-width: calc(100% - 24px);
+  margin: 0;
+  padding: 6px 10px;
+  list-style: none;
+  border: 1px solid var(--fd-border, #24435d);
+  border-radius: 8px;
+  background: rgba(7, 26, 43, 0.85);
+  color: var(--fd-text-2, #a7bcd1);
+  font-size: 11px;
+  pointer-events: none;
+}
+.map-zone-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.map-swatch {
+  width: 12px;
+  height: 8px;
+  border: 1.5px solid;
+  border-radius: 2px;
+}
+.map-swatch--inside { border-color: #38bdf8; background: rgba(56, 189, 248, 0.2); }
+.map-swatch--outside { border-color: #a78bfa; background: rgba(167, 139, 250, 0.2); }
+.map-swatch--breach { width: 10px; height: 10px; border-color: #f87171; border-radius: 50%; }
+
+/* Loading / empty / error states */
+.map-state {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 16px;
+  text-align: center;
+  color: var(--fd-text-2, #a7bcd1);
+  pointer-events: none;
+}
+.map-state strong {
+  color: var(--fd-text, #e5eef8);
+  font-size: 15px;
+}
+.map-state--error svg,
+.map-state--error strong {
+  color: var(--fd-error, #f87171);
+}
+.map-banner {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 120px);
+  padding: 6px 12px;
+  transform: translateX(-50%);
+  border: 1px solid var(--fd-error, #f87171);
+  border-radius: 999px;
+  background: rgba(7, 26, 43, 0.92);
+  color: var(--fd-error, #f87171);
+  font-size: 12px;
+  pointer-events: none;
+}
+.map-spin {
+  animation: map-spin 1s linear infinite;
+}
+@keyframes map-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Selected vehicle card (bottom left) */
+.map-info {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 3;
+  width: min(260px, calc(100% - 24px));
+  padding: 10px 12px;
+  border: 1px solid var(--fd-border, #24435d);
+  border-radius: 10px;
+  background: rgba(7, 26, 43, 0.95);
+  color: var(--fd-text, #e5eef8);
+  cursor: default;
+}
+.map-info__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.map-info__close {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fd-text-2, #a7bcd1);
+  cursor: pointer;
+}
+.map-info__close:hover {
+  background: var(--fd-elevated, #153550);
+}
+.map-info dl {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+.map-info dl div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+}
+.map-info dt {
+  color: var(--fd-muted, #8299b0);
+}
+.map-info dd {
+  margin: 0;
+}
+.map-info__empty {
+  margin: 0;
+  color: var(--fd-muted, #8299b0);
+  font-size: 12px;
+}
+
+@media (max-width: 560px) {
+  .map-zone-legend {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-spin {
+    animation: none;
+  }
+}
