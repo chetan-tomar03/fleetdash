@@ -48,6 +48,12 @@ export class TelemetryStore {
     return true;
   }
 
+  // Lookup: vehicle id -> slot (index into the column arrays), or undefined if unknown.
+  // Allocation-free, so the canvas can call it every frame.
+  slotOf(id: number): number | undefined {
+    return this.slotById.get(id);
+  }
+
   // Lookup: vehicle id -> latest position.
   getVehicle(id: number): VehiclePosition | undefined {
     const slot = this.slotById.get(id);

@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { io } from 'socket.io-client';
-import { SOCKET_EVENTS } from '../config/constants';
 import { telemetryStore } from '../store/telemetryStore';
+import { pushToast } from '../store/toastStore';
+import { storeHandlers } from '../services/realtimeHandlers';
+import { connectSocket } from '../services/socketService';
 import type { ConnectionStatus } from '../types/telemetry';
 
 // Connects to the backend. Only the connection STATUS is React state.
-// Incoming frames go straight into telemetryStore (no re-render per message).
+// Incoming frames go straight into telemetryStore (no re-render per message);
+// alert and geofence events go into their stores through storeHandlers.
 export function useTelemetrySocket(url: string, enabled: boolean): ConnectionStatus {
   const [status, setStatus] = useState<ConnectionStatus>('connecting');
 
@@ -14,32 +16,19 @@ export function useTelemetrySocket(url: string, enabled: boolean): ConnectionSta
 
     telemetryStore.reset();
 
-    const socket = io(url, {
-      transports: ['websocket'],
-      reconnection: true,
-      reconnectionAttempts: Infinity,
-      reconnectionDelay: 1000,
-      reconnectionDelayMax: 5000,
+    return connectSocket(url, {
+      onStatus: setStatus,
+      onTelemetryFrame: (payload: unknown) => {
+        if (payload instanceof ArrayBuffer) {
+          telemetryStore.applyFrame(payload);
+        } else {
+          telemetryStore.droppedFrames += 1;
+        }
+      },
+      onSubscribeFailed: (reason) =>
+        pushToast({ tone: 'error', title: 'Live updates unavailable', message: reason }),
+      handlers: storeHandlers,
     });
-
-    socket.on('connect', () => setStatus('connected'));
-    socket.on('disconnect', () => setStatus('disconnected'));
-    socket.on('connect_error', () => setStatus('error'));
-    socket.io.on('reconnect_attempt', () => setStatus('connecting'));
-
-    socket.on(SOCKET_EVENTS.TELEMETRY_FRAME, (payload: unknown) => {
-      if (payload instanceof ArrayBuffer) {
-        telemetryStore.applyFrame(payload);
-      } else {
-        telemetryStore.droppedFrames += 1;
-      }
-    });
-
-    return () => {
-      socket.removeAllListeners();
-      socket.io.removeAllListeners();
-      socket.disconnect();
-    };
   }, [url, enabled]);
 
   return status;

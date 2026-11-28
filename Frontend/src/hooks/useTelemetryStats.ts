@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { telemetryStore } from '../store/telemetryStore';
-import { renderCounts } from '../lib/renderProbe';
+import { canvasStats, renderCounts } from '../lib/renderProbe';
 import type { TelemetryStats } from '../types/telemetry';
 
 const INITIAL_STATS: TelemetryStats = {
@@ -9,6 +9,9 @@ const INITIAL_STATS: TelemetryStats = {
   vehicles: 0,
   droppedFrames: 0,
   appRenders: 0,
+  canvasFps: 0,
+  drawMs: 0,
+  visibleVehicles: 0,
 };
 
 function round1(value: number): number {
@@ -37,6 +40,9 @@ export function useTelemetryStats(intervalMs = 1000): TelemetryStats {
         vehicles: telemetryStore.count,
         droppedFrames: telemetryStore.droppedFrames,
         appRenders: renderCounts.app,
+        canvasFps: canvasStats.fps,
+        drawMs: round1(canvasStats.drawMs),
+        visibleVehicles: canvasStats.visible,
       });
 
       lastFrames = frames;

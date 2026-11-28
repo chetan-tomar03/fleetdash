@@ -1,13 +1,13 @@
 import { useEffect } from 'react';
-import { AlertsPanel } from './components/AlertsPanel';
-import { Header } from './components/Header';
-import { MapArea } from './components/MapArea';
-import { Sidebar } from './components/Sidebar';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { env } from './config/env';
-import { MOCK_ALERTS } from './data/mockAlerts';
+import { useBootstrap } from './hooks/useBootstrap';
+import { useMockRealtime } from './hooks/useMockRealtime';
 import { useMockTelemetry } from './hooks/useMockTelemetry';
 import { useTelemetrySocket } from './hooks/useTelemetrySocket';
 import { renderCounts } from './lib/renderProbe';
+import { AppRoutes } from './router/AppRoutes';
+import { connectionStore } from './store/connectionStore';
 import type { ConnectionStatus } from './types/telemetry';
 
 export default function App() {
@@ -16,20 +16,21 @@ export default function App() {
     renderCounts.app += 1;
   });
 
-  // Only ONE of these two sources is active, decided by VITE_USE_MOCK.
+  // Only ONE data source is active, decided by VITE_USE_MOCK.
   useMockTelemetry(env.useMock, env.mockVehicleCount, env.mockHz);
+  useMockRealtime(env.useMock);
   const socketStatus = useTelemetrySocket(env.socketUrl, !env.useMock);
 
   const status: ConnectionStatus = env.useMock ? 'mock' : socketStatus;
+  useEffect(() => {
+    connectionStore.setState({ status });
+  }, [status]);
+
+  useBootstrap(status);
 
   return (
-    <div className="app">
-      <Header status={status} />
-      <div className="layout">
-        <Sidebar status={status} />
-        <MapArea />
-        <AlertsPanel alerts={MOCK_ALERTS} />
-      </div>
-    </div>
+    <ErrorBoundary>
+      <AppRoutes />
+    </ErrorBoundary>
   );
 }

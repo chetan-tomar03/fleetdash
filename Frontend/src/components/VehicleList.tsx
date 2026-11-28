@@ -1,5 +1,6 @@
 import { MAX_LIST_ROWS } from '../config/constants';
 import { useTick } from '../hooks/useTick';
+import { locateVehicleOnMap } from '../lib/mapNavigation';
 import { isMoving, vehicleName } from '../lib/vehicle';
 import { telemetryStore } from '../store/telemetryStore';
 import type { ConnectionStatus, VehicleFilters, VehiclePosition } from '../types/telemetry';
@@ -64,16 +65,23 @@ export function VehicleList({ filters, status }: VehicleListProps) {
       </p>
       <ul className="vehicle-list">
         {rows.map((vehicle) => (
-          <li key={vehicle.id} className="vehicle-row">
-            <div>
-              <strong>{vehicleName(vehicle.id)}</strong>
-              <div className="muted">
-                {vehicle.lat.toFixed(4)}, {vehicle.lng.toFixed(4)}
+          <li key={vehicle.id}>
+            <button
+              type="button"
+              className="vehicle-row"
+              onClick={() => locateVehicleOnMap(vehicle.id, vehicle.lat, vehicle.lng)}
+              title="Show on map"
+            >
+              <div>
+                <strong>{vehicleName(vehicle.id)}</strong>
+                <div className="muted">
+                  {vehicle.lat.toFixed(4)}, {vehicle.lng.toFixed(4)}
+                </div>
               </div>
-            </div>
-            <span className={`pill ${isMoving(vehicle.speed) ? 'pill-moving' : 'pill-idle'}`}>
-              {isMoving(vehicle.speed) ? `${Math.round(vehicle.speed)} km/h` : 'Idle'}
-            </span>
+              <span className={`pill ${isMoving(vehicle.speed) ? 'pill-moving' : 'pill-idle'}`}>
+                {isMoving(vehicle.speed) ? `${Math.round(vehicle.speed)} km/h` : 'Idle'}
+              </span>
+            </button>
           </li>
         ))}
       </ul>

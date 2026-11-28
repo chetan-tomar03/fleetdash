@@ -31,3 +31,4 @@ export async function changeAlertStatus(id: string, action: AlertAction): Promis
     setAlertPending(id, false);
   }
 }
+

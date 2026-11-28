@@ -1,37 +1,59 @@
-import { useTelemetryStats } from '../hooks/useTelemetryStats';
+import { useState } from 'react';
+import { MapControls } from './map/MapControls';
+import { MapStateOverlay } from './map/MapStateOverlay';
+import { MapStatsOverlay } from './map/MapStatsOverlay';
+import { MapZoneLegend } from './map/MapZoneLegend';
+import { VehicleInfoCard } from './map/VehicleInfoCard';
+import { useMapCanvas } from '../hooks/useMapCanvas';
+import type { GeofenceShape, LatLng } from '../types/geofence';
+import '../styles/map.css';
 
-export function MapArea() {
-  const stats = useTelemetryStats(1000);
+interface MapAreaProps {
+  scrollZoom?: boolean; // mouse wheel zooms without Ctrl/Cmd (use on full-page maps)
+  draft?: GeofenceShape | null; // zone being drawn by an admin
+  highlightGeofenceId?: string | null;
+  onPickPoint?: (point: LatLng) => void; // when set, clicks pick points instead of selecting vehicles
+}
+
+export function MapArea({
+  scrollZoom = false,
+  draft = null,
+  highlightGeofenceId = null,
+  onPickPoint,
+}: MapAreaProps) {
+  const [showGeofences, setShowGeofences] = useState(true);
+  const [selectedVehicleId, setSelectedVehicleId] = useState<number | null>(null);
+
+  const { containerRef, canvasRef, controls } = useMapCanvas({
+    showGeofences,
+    highlightGeofenceId,
+    draft,
+    selectedVehicleId,
+    scrollZoom,
+    onPickPoint,
+    onSelectVehicle: setSelectedVehicleId,
+  });
 
   return (
-    <main className="map-area">
-      <div className="map-placeholder">
-        <p className="map-title">Map area</p>
-        <p className="muted">The Canvas map layer is built in Week 3.</p>
-      </div>
-
-      <dl className="stats-overlay" aria-label="Live telemetry statistics">
-        <div>
-          <dt>Vehicles tracked</dt>
-          <dd>{stats.vehicles.toLocaleString()}</dd>
-        </div>
-        <div>
-          <dt>Frames / sec</dt>
-          <dd>{stats.framesPerSec}</dd>
-        </div>
-        <div>
-          <dt>Records / sec</dt>
-          <dd>{stats.recordsPerSec.toLocaleString()}</dd>
-        </div>
-        <div>
-          <dt>Dropped frames</dt>
-          <dd>{stats.droppedFrames}</dd>
-        </div>
-        <div>
-          <dt>App renders</dt>
-          <dd>{stats.appRenders}</dd>
-        </div>
-      </dl>
+    <main className="map-area" ref={containerRef}>
+      <canvas
+        ref={canvasRef}
+        className={`map-canvas${onPickPoint ? ' is-picking' : ''}`}
+        tabIndex={0}
+        role="img"
+        aria-label="Live fleet map. Drag to pan. Use plus and minus keys to zoom, zero to fit all vehicles."
+      />
+      <MapStateOverlay />
+      <MapStatsOverlay />
+      <MapControls
+        controls={controls}
+        showGeofences={showGeofences}
+        onToggleGeofences={() => setShowGeofences((value) => !value)}
+      />
+      {showGeofences && <MapZoneLegend />}
+      {selectedVehicleId !== null && (
+        <VehicleInfoCard vehicleId={selectedVehicleId} onClose={() => setSelectedVehicleId(null)} />
+      )}
     </main>
   );
 }
