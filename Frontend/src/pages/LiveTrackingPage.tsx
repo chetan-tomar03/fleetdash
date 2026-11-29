@@ -1,20 +1,18 @@
-import { AlertsPanel } from '../components/alerts/AlertsPanel';
-import { MapArea } from '../components/MapArea';
+import { useEffect, useMemo, useState } from 'react';
+import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import { PageHeader } from '../components/layout/PageHeader';
+import { env } from '../config/env';
+import { request } from '../services/httpClient';
+import '../styles/map.css';
 
+type Vehicle = { id: number; name: string; registration: string; driver: string | null; status: string; latitude: number | null; longitude: number | null; speedKmh: number | null; lastUpdatedAt: string | null };
+function FitVehicles({ vehicles }: { vehicles: Vehicle[] }) { const map = useMap(); useEffect(() => { const points = vehicles.filter(v => v.latitude !== null && v.longitude !== null).map(v => [v.latitude as number, v.longitude as number] as [number, number]); if (points.length === 1) map.setView(points[0], 13); else if (points.length > 1) map.fitBounds(points, { padding: [35, 35], maxZoom: 14 }); }, [vehicles, map]); return null; }
 export function LiveTrackingPage() {
-  return (
-    <div className="fd-page fd-page--fill">
-      <PageHeader
-        title="Live Tracking"
-        subtitle="Vehicles, geofence zones and breaches in real time. Drag to pan, Ctrl + scroll or the buttons to zoom."
-      />
-      <div className="fd-live">
-        <div className="fd-map-frame">
-          <MapArea scrollZoom />
-        </div>
-        <AlertsPanel />
-      </div>
-    </div>
-  );
+  const [vehicles, setVehicles] = useState<Vehicle[]>([]); const [error, setError] = useState(''); const [filter, setFilter] = useState('all');
+  useEffect(() => { let alive = true; const load = async () => { try { const data = await request<{ items: Vehicle[] }>('GET', '/vehicles'); if (alive) { setVehicles(data.items); setError(''); } } catch (e) { if (alive) setError(e instanceof Error ? e.message : 'Unable to load vehicle locations'); } }; void load(); const timer = window.setInterval(load, 5000); return () => { alive = false; window.clearInterval(timer); }; }, []);
+  const visible = useMemo(() => vehicles.filter(v => filter === 'all' || v.status === filter), [vehicles, filter]);
+  const center: [number, number] = [12.9716, 77.5946];
+  return <div className="fd-page fd-page--fill"><PageHeader title="Live Tracking" subtitle="Vehicle positions refresh from persisted GPS reports. Missing GPS data is not simulated." /><div className="fd-live fd-live--leaflet"><section className="fd-map-frame fd-leaflet-frame"><div className="map-filter"><label htmlFor="vehicle-status-filter">Status</label><select id="vehicle-status-filter" value={filter} onChange={e => setFilter(e.target.value)}><option value="all">All vehicles</option><option value="active">Active</option><option value="maintenance">Maintenance</option><option value="inactive">Inactive</option></select></div><MapContainer center={center} zoom={11} scrollWheelZoom className="fd-leaflet-map"><TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" /><FitVehicles vehicles={visible} />{visible.filter(v => v.latitude !== null && v.longitude !== null).map(v => <Marker key={v.id} position={[v.latitude as number, v.longitude as number]} icon={L.divIcon({ className: '', html: `<span class="fleet-marker fleet-marker--${v.status}">${v.id}</span>`, iconSize: [32, 32], iconAnchor: [16, 16] })}><Popup><strong>{v.name}</strong><br />{v.registration}<br />Status: {v.status}<br />Speed: {v.speedKmh == null ? 'Unavailable' : `${v.speedKmh} km/h`}<br />Last GPS: {v.lastUpdatedAt ? new Date(v.lastUpdatedAt).toLocaleString() : 'Unavailable'}</Popup></Marker>)}</MapContainer>{error && <div className="map-state map-state--error"><strong>Backend unavailable</strong>{error}</div>}{!error && vehicles.length > 0 && !visible.some(v => v.latitude !== null && v.longitude !== null) && <div className="map-state"><strong>No GPS positions received</strong>Connect an authorized GPS provider to POST telemetry to {env.apiUrl}/telemetry.</div>}</section></div></div>;
 }

@@ -8,6 +8,8 @@ import { useTelemetrySocket } from './hooks/useTelemetrySocket';
 import { renderCounts } from './lib/renderProbe';
 import { AppRoutes } from './router/AppRoutes';
 import { connectionStore } from './store/connectionStore';
+import { useStore } from './store/createStore';
+import { sessionStore } from './store/sessionStore';
 import type { ConnectionStatus } from './types/telemetry';
 
 export default function App() {
@@ -16,10 +18,12 @@ export default function App() {
     renderCounts.app += 1;
   });
 
+  const hasUser = useStore(sessionStore, (state) => state.user !== null);
+
   // Only ONE data source is active, decided by VITE_USE_MOCK.
-  useMockTelemetry(env.useMock, env.mockVehicleCount, env.mockHz);
-  useMockRealtime(env.useMock);
-  const socketStatus = useTelemetrySocket(env.socketUrl, !env.useMock);
+  useMockTelemetry(env.useMock && hasUser, env.mockVehicleCount, env.mockHz);
+  useMockRealtime(env.useMock && hasUser);
+  const socketStatus = useTelemetrySocket(env.socketUrl, !env.useMock && hasUser);
 
   const status: ConnectionStatus = env.useMock ? 'mock' : socketStatus;
   useEffect(() => {

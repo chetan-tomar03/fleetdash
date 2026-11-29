@@ -4,8 +4,8 @@ function readPositiveNumber(value: string | undefined, fallback: number): number
 }
 
 export const env = {
-  // Mock is ON unless VITE_USE_MOCK is exactly "false".
-  useMock: import.meta.env.VITE_USE_MOCK !== 'false',
+  // Real backend is the default; mocks require explicit opt-in.
+  useMock: import.meta.env.VITE_USE_MOCK === 'true',
   // Socket.io server (telemetry + alert events).
   socketUrl: import.meta.env.VITE_SOCKET_URL ?? 'http://localhost:5000',
   // REST base URL, no trailing slash. Example: http://localhost:5000/api

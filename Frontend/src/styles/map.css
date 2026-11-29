@@ -1,4 +1,13 @@
 /* Canvas map layers. The grid background and stats box live in index.css and are unchanged. */
+.fd-live--leaflet { display: block; min-height: 0; }
+.fd-leaflet-frame { position: relative; height: min(72vh, 760px); min-height: 380px; overflow: hidden; border-radius: 12px; }
+.fd-leaflet-map { height: 100%; width: 100%; min-height: 380px; z-index: 0; }
+.map-filter { position: absolute; z-index: 500; top: 12px; left: 12px; display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 8px; background: #071a2be8; color: #e5eef8; }
+.map-filter select { color: #e5eef8; background: #153550; border: 1px solid #24435d; border-radius: 4px; padding: 4px; }
+.fleet-marker { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 2px solid white; background: #0284c7; color: white; font: 700 12px sans-serif; box-shadow: 0 1px 5px #0008; }
+.fleet-marker--maintenance { background: #d97706; }.fleet-marker--inactive { background: #64748b; }
+.leaflet-container { font-family: inherit; }
+@media (max-width: 600px) { .fd-leaflet-frame, .fd-leaflet-map { height: 65vh; min-height: 340px; } }
 .map-area {
   overflow: hidden;
 }

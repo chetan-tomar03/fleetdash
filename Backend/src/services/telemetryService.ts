@@ -1,13 +1,16 @@
-
 import { telemetryWorkerPool } from "../workers/workerPool";
 import TelemetryBucket from "../models/TelemetryBucket";
-import redisClient from "../config/redis";
+import Vehicle from "../models/Vehicle";
+import { fleetSimulator } from "./fleetSimulator";
+import { isRedisReady, publishToRedis } from "../config/redis";
+import { io } from "../server";
 
 interface TelemetryReading {
   vehicleId: string;
   latitude: number;
   longitude: number;
   timestamp?: string | Date;
+  speedKmh?: number;
 }
 
 interface WorkerResult {
@@ -38,6 +41,11 @@ export async function processTelemetry(
     if (Number.isNaN(timestamp.getTime())) {
       continue;
     }
+
+    const vehicleId = Number(reading.vehicleId.replace(/^Truck-/i, ""));
+    if (!Number.isInteger(vehicleId) || vehicleId < 1 || vehicleId > 10) continue;
+    const speedKmh = Number((reading as TelemetryReading & { speedKmh?: number }).speedKmh) || 0;
+    await Vehicle.updateOne({ vehicleId }, { $set: { latitude: reading.latitude, longitude: reading.longitude, speedKmh, lastUpdatedAt: timestamp } });
 
     const bucketStart = new Date(timestamp);
     bucketStart.setUTCMinutes(0, 0, 0);
@@ -76,29 +84,24 @@ export async function processTelemetry(
       ...reading,
       timestamp,
     });
+    const readingSpeed = Number((reading as TelemetryReading & { speedKmh?: number }).speedKmh) || 0;
+    fleetSimulator.updateVehiclePosition(vehicleId, reading.latitude, reading.longitude, readingSpeed);
+    const frame = Buffer.alloc(16);
+    frame.writeUInt32LE(vehicleId, 0); frame.writeFloatLE(reading.latitude, 4); frame.writeFloatLE(reading.longitude, 8); frame.writeFloatLE(readingSpeed, 12);
+    io.to("telemetry").volatile.emit("telemetry:frame", frame);
   }
 
-  // Perform MongoDB operations in one bulk request
   if (operations.length > 0) {
     await TelemetryBucket.bulkWrite(operations, {
       ordered: true,
     });
-
-    console.log(
-      `MongoDB bulk write completed: ${operations.length} readings`
-    );
   }
 
-  // Publish processed readings to Redis
-  if (publishReadings.length > 0) {
+  if (publishReadings.length > 0 && isRedisReady()) {
     try {
-      await redisClient.publish(
+      await publishToRedis(
         "fleetdash:telemetry",
         JSON.stringify(publishReadings)
-      );
-
-      console.log(
-        `Published ${publishReadings.length} readings to Redis`
       );
     } catch (error) {
       console.error("Redis publish failed:", error);
